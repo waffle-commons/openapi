@@ -21,6 +21,7 @@ use WaffleTests\Commons\OpenApi\Fixture\Controller\MisdocumentedController;
 use WaffleTests\Commons\OpenApi\Fixture\Controller\OrderController;
 use WaffleTests\Commons\OpenApi\Fixture\NotADto;
 use WaffleTests\Commons\OpenApi\Fixture\Routes;
+use WaffleTests\Commons\OpenApi\Fixture\Shade;
 
 use function array_keys;
 use function file_get_contents;
@@ -379,6 +380,21 @@ final class OpenApiGeneratorTest extends TestCase
 
         new OpenApiGenerator()->generate([
             Routes::route(MisdocumentedController::class, 'badType', '/bad', ['GET'], 'bad'),
+        ]);
+    }
+
+    /**
+     * M-api-async-09: one rule with the serializer: a #[Dto] enum is not a DTO, so it is not a response body.
+     */
+    public function testAnEnumMarkedDtoIsNotAResponseBody(): void
+    {
+        $this->expectException(InvalidAttributeException::class);
+        $this->expectExceptionMessage(
+            'MisdocumentedController::enumType(): ' . Shade::class . ' is not a #[Dto] class.',
+        );
+
+        new OpenApiGenerator()->generate([
+            Routes::route(MisdocumentedController::class, 'enumType', '/enum', ['GET'], 'enum'),
         ]);
     }
 

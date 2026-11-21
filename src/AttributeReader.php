@@ -14,6 +14,7 @@ use Waffle\Commons\Contracts\OpenApi\Attribute\Response;
 use Waffle\Commons\OpenApi\Enum\Side;
 use Waffle\Commons\OpenApi\Exception\InvalidAttributeException;
 use Waffle\Commons\OpenApi\Schema\SchemaCatalog;
+use Waffle\Commons\Utils\Dto\Shape\DtoShapeReader;
 
 use function class_exists;
 use function ksort;
@@ -196,6 +197,7 @@ final class AttributeReader
      */
     private static function isDto(ReflectionClass $class): bool
     {
-        return $class->getAttributes(Dto::class) !== [];
+        // The one rule the serializer shares (M-api-async-09): a #[Dto] enum is not a DTO.
+        return DtoShapeReader::isDto($class->getName());
     }
 }

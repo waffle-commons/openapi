@@ -312,7 +312,7 @@ final readonly class OpenApiGenerator
         }
 
         $class = $type->getName();
-        if (!class_exists($class) || new ReflectionClass($class)->getAttributes(Dto::class) === []) {
+        if (!class_exists($class) || !DtoShapeReader::isDto($class)) {
             return null;
         }
 
