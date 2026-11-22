@@ -14,6 +14,7 @@ Released in lockstep with the Waffle Commons umbrella tag.
 - S-A03-04 (LOW, openapi).
 
 ### Changed
+- M-api-async-12 (LOW, S): `ApiDocsMiddleware` takes its `OpenApiGenerator` (optional, like `openapi:generate`) and an `enabled` flag (default `true`); when `false`, both documentation paths fall through to the pipeline, so an application passes `enabled: $debug`.
 - M-api-async-09 (LOW, S): a `#[Dto]` enum is not a DTO here either (a response body, a parameter, a return type), the rule the serializer shares.
 - `openapi:generate` writes through utils' `AtomicFile` (an unpredictable temporary name, removed on failure).
 - CI: TruffleHog v3.100.0 (pinned with its `version:` input), igor-php 0.11.0 (pinned for every step of the igor job), Composer 2.11.2 and the Codecov CLI v11.3.2, each a fixed release.
