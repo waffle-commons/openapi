@@ -14,6 +14,9 @@ use Waffle\Commons\Contracts\OpenApi\Attribute\Property;
  * side. {@see AttributeReader} reads the operation-level attributes.
  *
  * Stateless: every call reflects again and keeps nothing.
+ *
+ * @internal Used by {@see SchemaCatalog} and {@see AttributeReader}; the public
+ *           entry points are AttributeReader::inputProperty() and outputProperty().
  */
 final readonly class PropertyAttributes
 {
