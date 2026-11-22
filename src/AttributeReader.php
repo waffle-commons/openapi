@@ -120,7 +120,8 @@ final class AttributeReader
     }
 
     /**
-     * The `#[OA\Property]` on the constructor parameter a request field comes from.
+     * The `#[OA\Property]` on the constructor parameter a request field comes from
+     * (see {@see PropertyAttributes::input()}).
      *
      * @param class-string $class
      *
@@ -128,17 +129,12 @@ final class AttributeReader
      */
     public static function inputProperty(string $class, string $name): ?Property
     {
-        foreach (new ReflectionClass($class)->getConstructor()?->getParameters() ?? [] as $parameter) {
-            if ($parameter->name === $name) {
-                return ($parameter->getAttributes(Property::class)[0] ?? null)?->newInstance();
-            }
-        }
-
-        return null;
+        return PropertyAttributes::input($class, $name);
     }
 
     /**
-     * The `#[OA\Property]` on the property a response field comes from.
+     * The `#[OA\Property]` on the property a response field comes from (see
+     * {@see PropertyAttributes::output()}).
      *
      * @param class-string $class
      *
@@ -146,12 +142,7 @@ final class AttributeReader
      */
     public static function outputProperty(string $class, string $name): ?Property
     {
-        $reflection = new ReflectionClass($class);
-        if (!$reflection->hasProperty($name)) {
-            return null;
-        }
-
-        return ($reflection->getProperty($name)->getAttributes(Property::class)[0] ?? null)?->newInstance();
+        return PropertyAttributes::output($class, $name);
     }
 
     /**

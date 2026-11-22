@@ -13,8 +13,17 @@ use ReflectionException;
 use Waffle\Commons\OpenApi\AttributeReader;
 use Waffle\Commons\OpenApi\Exception\InvalidAttributeException;
 use Waffle\Commons\OpenApi\OpenApiGenerator;
+use Waffle\Commons\OpenApi\Operation\PathItems;
+use Waffle\Commons\OpenApi\Operation\PathParameters;
+use Waffle\Commons\OpenApi\Operation\Responses;
+use Waffle\Commons\OpenApi\Operation\RouteSignature;
+use Waffle\Commons\OpenApi\PropertyAttributes;
 use Waffle\Commons\OpenApi\Schema\ComponentNames;
+use Waffle\Commons\OpenApi\Schema\EnumSchemas;
+use Waffle\Commons\OpenApi\Schema\Reachability;
 use Waffle\Commons\OpenApi\Schema\SchemaCatalog;
+use Waffle\Commons\OpenApi\Schema\SchemaFragment;
+use Waffle\Commons\OpenApi\Schema\Symmetry;
 use WaffleTests\Commons\OpenApi\AbstractTestCase as TestCase;
 use WaffleTests\Commons\OpenApi\Fixture\Controller\DocumentedController;
 use WaffleTests\Commons\OpenApi\Fixture\Controller\MisdocumentedController;
@@ -37,6 +46,15 @@ use function substr_count;
 #[CoversClass(AttributeReader::class)]
 #[CoversClass(SchemaCatalog::class)]
 #[CoversClass(ComponentNames::class)]
+#[CoversClass(RouteSignature::class)]
+#[CoversClass(PathParameters::class)]
+#[CoversClass(Responses::class)]
+#[CoversClass(PathItems::class)]
+#[CoversClass(Reachability::class)]
+#[CoversClass(Symmetry::class)]
+#[CoversClass(EnumSchemas::class)]
+#[CoversClass(SchemaFragment::class)]
+#[CoversClass(PropertyAttributes::class)]
 final class OpenApiGeneratorTest extends TestCase
 {
     private const string SCHEMA_FILE = __DIR__ . '/../fixtures/oas-3.1-schema-2026-08-03.json';
