@@ -10,6 +10,8 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Waffle\Commons\OpenApi\Middleware\ApiDocsMiddleware;
+use Waffle\Commons\OpenApi\OpenApiGenerator;
+use Waffle\Commons\Utils\Dto\Shape\DtoShapeReader;
 use WaffleTests\Commons\OpenApi\AbstractTestCase as TestCase;
 use WaffleTests\Commons\OpenApi\Fixture\Controller\PingController;
 use WaffleTests\Commons\OpenApi\Fixture\Double\FakeRouter;
@@ -113,6 +115,41 @@ final class ApiDocsMiddlewareTest extends TestCase
 
             static::assertSame(418, $response->getStatusCode(), $method . ' ' . $path);
         }
+    }
+
+    /** M-api-async-12: the guard lives with the class, not only with the application's wiring. */
+    public function testADisabledMiddlewareLetsEveryRequestThrough(): void
+    {
+        $middleware = new ApiDocsMiddleware(
+            new FakeRouter([Routes::route(PingController::class, 'ping', '/ping', ['GET'], 'ping')]),
+            $this->factory,
+            $this->factory,
+            enabled: false,
+        );
+
+        foreach (['/_docs', '/_docs/openapi.json'] as $path) {
+            $response = $middleware->process($this->request('GET', $path), $this->next());
+
+            static::assertSame(418, $response->getStatusCode(), $path);
+        }
+    }
+
+    /** M-api-async-12: the generator is given, as `openapi:generate` takes it. */
+    public function testTheDocumentComesFromTheGeneratorItIsGiven(): void
+    {
+        $middleware = new ApiDocsMiddleware(
+            new FakeRouter([Routes::route(PingController::class, 'ping', '/ping', ['GET'], 'ping')]),
+            $this->factory,
+            $this->factory,
+            'Fixture API',
+            '2.0.0',
+            generator: new OpenApiGenerator(new DtoShapeReader()),
+        );
+
+        $response = $middleware->process($this->request('GET', '/_docs/openapi.json'), $this->next());
+
+        static::assertSame(200, $response->getStatusCode());
+        static::assertArrayHasKey('/ping', self::at(self::decode((string) $response->getBody()), 'paths'));
     }
 
     private function middleware(): ApiDocsMiddleware

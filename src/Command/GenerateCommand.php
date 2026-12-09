@@ -14,17 +14,13 @@ use Waffle\Commons\Contracts\Routing\RouterInterface;
 use Waffle\Commons\OpenApi\Exception\InvalidAttributeException;
 use Waffle\Commons\OpenApi\OpenApiGenerator;
 use Waffle\Commons\Utils\Exception\UnsupportedDtoShapeException;
+use Waffle\Commons\Utils\File\AtomicFile;
 
 use function dirname;
 use function file_exists;
-use function file_put_contents;
-use function getmypid;
-use function hrtime;
 use function is_dir;
 use function mkdir;
-use function rename;
 use function sprintf;
-use function unlink;
 
 /**
  * `waffle openapi:generate` — writes the application's OpenAPI 3.1 document at
@@ -120,8 +116,8 @@ final readonly class GenerateCommand implements CommandInterface
     }
 
     /**
-     * Writes `$contents` to a temporary file beside `$path`, then renames it over
-     * `$path`.
+     * Writes `$contents` whole or not at all (utils' AtomicFile: an unpredictable
+     * temporary name beside `$path`, removed on failure).
      */
     private static function write(string $path, string $contents): bool
     {
@@ -134,17 +130,10 @@ final readonly class GenerateCommand implements CommandInterface
             return false;
         }
 
-        $temporary = sprintf('%s.%d.%d.tmp', $path, (int) getmypid(), hrtime(true));
-        if (file_put_contents($temporary, $contents) === false) {
+        try {
+            return AtomicFile::write($path, $contents);
+        } catch (\Random\RandomException) {
             return false;
         }
-
-        if (rename($temporary, $path)) {
-            return true;
-        }
-
-        unlink($temporary);
-
-        return false;
     }
 }

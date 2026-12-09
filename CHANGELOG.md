@@ -5,6 +5,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Released in lockstep with the Waffle Commons umbrella tag.
 
+## [Unreleased]
+
+### Security
+- S-B1-02 (MEDIUM, queue).
+- S-B1-07 (LOW, queue).
+- S-B1-08 (LOW, queue).
+- S-A03-04 (LOW, openapi).
+
+### Changed
+- `InvalidAttributeException` implements contracts' root `WaffleExceptionInterface` (§10.5, B12).
+- M-api-async-02 (LOW, M): `OpenApiGenerator` and `Schema\ComponentNames` split along their seams into `@internal` classes (`Operation\RouteSignature`, `PathParameters`, `Responses`, `PathItems`; `Schema\Reachability`, `Symmetry`, `EnumSchemas`); the document is unchanged.
+- M-api-async-13 (INFO, S): each route's controller method is reflected, and its request body found, once per document instead of once per HTTP method.
+- M-api-async-03 (INFO, S): `Schema\SchemaFragment` holds the JSON Schema pieces `SchemaCatalog` assembles, and `PropertyAttributes` reads the `#[OA\Property]` of a DTO field (`AttributeReader::inputProperty()` and `outputProperty()` forward to it).
+- M-api-async-12 (LOW, S): `ApiDocsMiddleware` takes its `OpenApiGenerator` (optional, like `openapi:generate`) and an `enabled` flag (default `true`); when `false`, both documentation paths fall through to the pipeline, so an application passes `enabled: $debug`.
+- M-api-async-09 (LOW, S): a `#[Dto]` enum is not a DTO here either (a response body, a parameter, a return type), the rule the serializer shares.
+- `openapi:generate` writes through utils' `AtomicFile` (an unpredictable temporary name, removed on failure).
+- CI: TruffleHog v3.100.1 (pinned with its `version:` input), igor-php 0.11.0 (pinned for every step of the igor job), Composer 2.11.2 and the Codecov CLI v11.3.2, each a fixed release.
+- Development dependencies: PHPUnit 12.5.45, psalm 6.21.4, igor-php `^0.11.0` and mago `^1.61`. `phpunit.xml` drops `cacheResult`, the PHPUnit 12.5 default.
+- `igor.json`: `Psr\` is back among the safe namespaces, which igor's own defaults include.
+
 ## [0.1.0-beta7] — 2026-11
 
 **Theme: first release — OpenAPI 3.1 generation from routes and DTOs (API-01).**

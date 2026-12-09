@@ -28,11 +28,12 @@ use function sprintf;
  * page, and `GET /_docs/openapi.json` the document generated from the routes at
  * that moment. Every other request goes on down the pipeline.
  *
- * Development only, and fail-closed: an application mounts it in debug mode,
- * which production refuses, so in production both paths fall through to the
- * router: a 404, unless an application route matches them (the skeleton's
- * demonstration catch-all does). The document describes every route, the ones a voter guards
- * included; it is meant for the developer's machine.
+ * Development only: an application mounts it in debug mode, which production
+ * refuses, and passes `enabled: $debug` so the class holds the guard too: when
+ * disabled, both paths fall through to the router (a 404, unless an application
+ * route matches them; the skeleton's demonstration catch-all does). The document
+ * describes every route, the ones a voter guards included; it is meant for the
+ * developer's machine.
  *
  * The page loads Swagger UI from jsDelivr, both files pinned by their Subresource
  * Integrity hashes, and answers with its own Content-Security-Policy (decided with
@@ -67,6 +68,8 @@ final readonly class ApiDocsMiddleware implements MiddlewareInterface
         private StreamFactoryInterface $streamFactory,
         private string $title = 'API',
         private string $version = '1.0.0',
+        private OpenApiGenerator $generator = new OpenApiGenerator(),
+        private bool $enabled = true,
     ) {}
 
     /**
@@ -80,7 +83,7 @@ final readonly class ApiDocsMiddleware implements MiddlewareInterface
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
         $method = $request->getMethod();
-        if ($method !== 'GET' && $method !== 'HEAD') {
+        if (!$this->enabled || $method !== 'GET' && $method !== 'HEAD') {
             return $handler->handle($request);
         }
 
@@ -137,10 +140,9 @@ final readonly class ApiDocsMiddleware implements MiddlewareInterface
      */
     private function document(): ResponseInterface
     {
-        $generator = new OpenApiGenerator();
-        $document = $generator->generate($this->router->getRoutes(), $this->title, $this->version);
+        $document = $this->generator->generate($this->router->getRoutes(), $this->title, $this->version);
 
-        return $this->respond($generator->encode($document), 'application/json');
+        return $this->respond($this->generator->encode($document), 'application/json');
     }
 
     /** @throws InvalidArgumentException From the PSR-7 messages on an invalid header or body. */
