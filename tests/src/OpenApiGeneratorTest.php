@@ -10,6 +10,7 @@ use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\ValidationResult;
 use PHPUnit\Framework\Attributes\CoversClass;
 use ReflectionException;
+use Waffle\Commons\Contracts\Exception\WaffleExceptionInterface;
 use Waffle\Commons\OpenApi\AttributeReader;
 use Waffle\Commons\OpenApi\Exception\InvalidAttributeException;
 use Waffle\Commons\OpenApi\OpenApiGenerator;
@@ -387,6 +388,12 @@ final class OpenApiGeneratorTest extends TestCase
         new OpenApiGenerator()->generate([
             Routes::route(MisdocumentedController::class, 'badStatus', '/bad', ['GET'], 'bad'),
         ]);
+    }
+
+    public function testAnAttributeFailureCarriesTheFrameworkRootMarker(): void
+    {
+        // §10.5, B12: contracts has no OpenAPI marker, so the exception carries the root one.
+        static::assertInstanceOf(WaffleExceptionInterface::class, new InvalidAttributeException('m'));
     }
 
     public function testAResponseBodyThatIsNotADtoFailsTheGeneration(): void

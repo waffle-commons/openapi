@@ -14,6 +14,7 @@ Released in lockstep with the Waffle Commons umbrella tag.
 - S-A03-04 (LOW, openapi).
 
 ### Changed
+- `InvalidAttributeException` implements contracts' root `WaffleExceptionInterface` (§10.5, B12).
 - M-api-async-02 (LOW, M): `OpenApiGenerator` and `Schema\ComponentNames` split along their seams into `@internal` classes (`Operation\RouteSignature`, `PathParameters`, `Responses`, `PathItems`; `Schema\Reachability`, `Symmetry`, `EnumSchemas`); the document is unchanged.
 - M-api-async-13 (INFO, S): each route's controller method is reflected, and its request body found, once per document instead of once per HTTP method.
 - M-api-async-03 (INFO, S): `Schema\SchemaFragment` holds the JSON Schema pieces `SchemaCatalog` assembles, and `PropertyAttributes` reads the `#[OA\Property]` of a DTO field (`AttributeReader::inputProperty()` and `outputProperty()` forward to it).
