@@ -82,6 +82,7 @@ responses. Without any of them the document is still valid, only terse.
 ```php
 use Waffle\Commons\Contracts\OpenApi\Attribute as OA;
 
+#[Route('/', name: 'app')]
 #[OA\Operation(tags: ['users'])]               // on the class: defaults for every route
 final class UserController
 {
