@@ -69,7 +69,13 @@ final class ApiDocsMiddlewareTest extends TestCase
 
     public function testThePageEscapesTheTitle(): void
     {
-        $middleware = new ApiDocsMiddleware(new FakeRouter([]), $this->factory, $this->factory, '<b>"Shop"</b>');
+        $middleware = new ApiDocsMiddleware(
+            new FakeRouter([]),
+            $this->factory,
+            $this->factory,
+            '<b>"Shop"</b>',
+            enabled: true,
+        );
 
         $html = (string) $middleware->process($this->request('GET', '/_docs'), $this->next())->getBody();
 
@@ -117,14 +123,13 @@ final class ApiDocsMiddlewareTest extends TestCase
         }
     }
 
-    /** M-api-async-12: the guard lives with the class, not only with the application's wiring. */
-    public function testADisabledMiddlewareLetsEveryRequestThrough(): void
+    /** The guard lives with the class: mounted without `enabled: true`, it answers nothing. */
+    public function testAMiddlewareNobodyEnabledLetsEveryRequestThrough(): void
     {
         $middleware = new ApiDocsMiddleware(
             new FakeRouter([Routes::route(PingController::class, 'ping', '/ping', ['GET'], 'ping')]),
             $this->factory,
             $this->factory,
-            enabled: false,
         );
 
         foreach (['/_docs', '/_docs/openapi.json'] as $path) {
@@ -144,6 +149,7 @@ final class ApiDocsMiddlewareTest extends TestCase
             'Fixture API',
             '2.0.0',
             generator: new OpenApiGenerator(new DtoShapeReader()),
+            enabled: true,
         );
 
         $response = $middleware->process($this->request('GET', '/_docs/openapi.json'), $this->next());
@@ -160,6 +166,7 @@ final class ApiDocsMiddlewareTest extends TestCase
             $this->factory,
             'Fixture API',
             '2.0.0',
+            enabled: true,
         );
     }
 

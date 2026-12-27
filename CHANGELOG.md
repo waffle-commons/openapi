@@ -12,13 +12,14 @@ Released in lockstep with the Waffle Commons umbrella tag.
 - S-B1-07 (LOW, queue).
 - S-B1-08 (LOW, queue).
 - S-A03-04 (LOW, openapi).
+- Second audit, S-A02-03 (LOW, openapi).
 
 ### Changed
 - `InvalidAttributeException` implements contracts' root `WaffleExceptionInterface` (§10.5, B12).
 - M-api-async-02 (LOW, M): `OpenApiGenerator` and `Schema\ComponentNames` split along their seams into `@internal` classes (`Operation\RouteSignature`, `PathParameters`, `Responses`, `PathItems`; `Schema\Reachability`, `Symmetry`, `EnumSchemas`); the document is unchanged.
 - M-api-async-13 (INFO, S): each route's controller method is reflected, and its request body found, once per document instead of once per HTTP method.
 - M-api-async-03 (INFO, S): `Schema\SchemaFragment` holds the JSON Schema pieces `SchemaCatalog` assembles, and `PropertyAttributes` reads the `#[OA\Property]` of a DTO field (`AttributeReader::inputProperty()` and `outputProperty()` forward to it).
-- M-api-async-12 (LOW, S): `ApiDocsMiddleware` takes its `OpenApiGenerator` (optional, like `openapi:generate`) and an `enabled` flag (default `true`); when `false`, both documentation paths fall through to the pipeline, so an application passes `enabled: $debug`.
+- M-api-async-12 (LOW, S): `ApiDocsMiddleware` takes its `OpenApiGenerator` (optional, like `openapi:generate`) and an `enabled` flag (default `false`); unless it is `true`, both documentation paths fall through to the pipeline. **An application that mounts it must now pass `enabled: $debug`**, or its documentation route disappears.
 - M-api-async-09 (LOW, S): a `#[Dto]` enum is not a DTO here either (a response body, a parameter, a return type), the rule the serializer shares.
 - `openapi:generate` writes through utils' `AtomicFile` (an unpredictable temporary name, removed on failure).
 - CI: TruffleHog v3.100.1 (pinned with its `version:` input), igor-php 0.11.0 (pinned for every step of the igor job), Composer 2.11.2 and the Codecov CLI v11.3.2, each a fixed release.
