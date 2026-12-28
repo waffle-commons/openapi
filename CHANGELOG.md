@@ -23,9 +23,11 @@ Released in lockstep with the Waffle Commons umbrella tag.
 - M-api-async-12 (LOW, S): `ApiDocsMiddleware` takes its `OpenApiGenerator` (optional, like `openapi:generate`) and an `enabled` flag (default `false`); unless it is `true`, both documentation paths fall through to the pipeline. **An application that mounts it must now pass `enabled: $debug`**, or its documentation route disappears.
 - M-api-async-09 (LOW, S): a `#[Dto]` enum is not a DTO here either (a response body, a parameter, a return type), the rule the serializer shares.
 - `openapi:generate` writes through utils' `AtomicFile` (an unpredictable temporary name, removed on failure).
+- **Breaking:** requires PHP `^8.5.14` (was `^8.5`), the security release of December 2026.
 - CI: TruffleHog v3.100.1 (pinned with its `version:` input), igor-php 0.11.0 (pinned for every step of the igor job), Composer 2.11.2 and the Codecov CLI v11.3.2, each a fixed release.
 - Development dependencies: PHPUnit 12.5.45, psalm 6.21.4, igor-php `^0.11.0` and mago `^1.61`. `phpunit.xml` drops `cacheResult`, the PHPUnit 12.5 default.
 - `composer igor` runs `scripts/igor-pinned.sh`: igor-php 0.11.0, the release pinned there, kept in `vendor/` after its first download.
+- `composer mago` runs `scripts/mago-pinned.sh`: Mago 1.61.0, the release pinned there, checked against its SHA-256 before it runs, kept in `vendor/` after its first download.
 - `igor.json`: `Psr\` is back among the safe namespaces, which igor's own defaults include.
 
 ## [0.1.0-beta7] — 2026-11
