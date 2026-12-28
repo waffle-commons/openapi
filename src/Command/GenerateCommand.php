@@ -26,11 +26,10 @@ use function sprintf;
  * `waffle openapi:generate` — writes the application's OpenAPI 3.1 document at
  * build time ([API-01]).
  *
- * The command reads the routes from the booted router (the same metadata
- * `route:list` and `route:compile` read) and hands them to the
- * {@see OpenApiGenerator}. It lives in this component and is registered in
- * `bin/waffle` next to the console commands ([CARRY-04]); it never runs on a
- * request.
+ * The command reads the routes from the booted router (the metadata
+ * `route:list` prints) and hands them to the {@see OpenApiGenerator}. It lives
+ * in this component and is registered in `bin/waffle` next to the console
+ * commands ([CARRY-04]); it never runs on a request.
  *
  * The document is written atomically: to a temporary file beside the target,
  * then renamed over it, so a reader never sees half a document. `--output=-`

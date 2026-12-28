@@ -42,7 +42,7 @@ request: the generator reflects on the controllers at build time only.
 
 ## 🧩 What the document describes
 
-The routes come from `RouterInterface::getRoutes()`, the metadata `route:list` and `route:compile` read.
+The routes come from `RouterInterface::getRoutes()`, the metadata `route:list` reads.
 For each route, the generator reflects on its controller method:
 
 | Source | Becomes |
