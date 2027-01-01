@@ -4,22 +4,13 @@ declare(strict_types=1);
 
 namespace Waffle\Commons\OpenApi\Schema;
 
-use BackedEnum;
-use ReflectionEnum;
-use ReflectionEnumBackedCase;
 use ReflectionException;
 use Waffle\Commons\OpenApi\Enum\Side;
 use Waffle\Commons\Utils\Dto\Shape\DtoShape;
-use Waffle\Commons\Utils\Dto\Shape\Enum\TypeKind;
 
 use function array_count_values;
 use function array_key_exists;
 use function array_keys;
-use function array_pop;
-use function assert;
-use function count;
-use function enum_exists;
-use function is_a;
 use function preg_replace;
 use function str_replace;
 use function strrchr;
@@ -38,6 +29,9 @@ use function substr;
  *
  * `Name` is the short class name, or the full name with dots for backslashes
  * when two classes share the short one.
+ *
+ * This class names the components; {@see Reachability}, {@see Symmetry} and
+ * {@see EnumSchemas} decide which ones the document needs.
  */
 final readonly class ComponentNames
 {
@@ -63,10 +57,13 @@ final readonly class ComponentNames
      */
     public static function plan(array $shapes, array $requestRoots, array $responseRoots): self
     {
-        $inputs = self::reach($shapes, $requestRoots, Side::Input);
-        $outputs = self::reach($shapes, $responseRoots, Side::Output);
-        $symmetric = self::symmetric($shapes);
-        $enums = [...self::enums($shapes, $inputs, Side::Input), ...self::enums($shapes, $outputs, Side::Output)];
+        $inputs = Reachability::reach($shapes, $requestRoots, Side::Input);
+        $outputs = Reachability::reach($shapes, $responseRoots, Side::Output);
+        $symmetric = Symmetry::of($shapes);
+        $enums = [
+            ...EnumSchemas::of($shapes, $inputs, Side::Input),
+            ...EnumSchemas::of($shapes, $outputs, Side::Output),
+        ];
         $base = self::baseNames([...array_keys([...$inputs, ...$outputs]), ...array_keys($enums)]);
 
         $enumNames = [];
@@ -101,168 +98,6 @@ final readonly class ComponentNames
         }
 
         return $names;
-    }
-
-    /**
-     * The DTOs a side reaches from its roots through that side's fields.
-     *
-     * @param array<class-string, DtoShape> $shapes
-     * @param list<class-string>            $roots
-     *
-     * @return array<class-string, true>
-     */
-    private static function reach(array $shapes, array $roots, Side $side): array
-    {
-        $reached = [];
-        $pending = $roots;
-        while ($pending !== []) {
-            $class = array_pop($pending);
-            $shape = $shapes[$class] ?? null;
-            if ($shape === null || array_key_exists($class, $reached)) {
-                continue;
-            }
-
-            $reached[$class] = true;
-            foreach ($side === Side::Input ? $shape->inputs : $shape->outputs as $field) {
-                $nested = $field->type->referencedDto();
-                if ($nested !== null) {
-                    $pending[] = $nested;
-                }
-            }
-        }
-
-        return $reached;
-    }
-
-    /**
-     * Whether each DTO is symmetric. A DTO starts symmetric when its own fields
-     * match, then loses it when it refers to an asymmetric DTO, until nothing
-     * changes: a cycle of symmetric DTOs stays symmetric.
-     *
-     * @param array<class-string, DtoShape> $shapes
-     *
-     * @return array<class-string, bool>
-     */
-    private static function symmetric(array $shapes): array
-    {
-        $symmetric = [];
-        foreach ($shapes as $class => $shape) {
-            $symmetric[$class] = self::matchesItself($shape);
-        }
-
-        do {
-            $changed = false;
-            foreach ($shapes as $class => $shape) {
-                if (!($symmetric[$class] ?? false) || !self::dependsOnAsymmetric($shape, $symmetric)) {
-                    continue;
-                }
-
-                $symmetric[$class] = false;
-                $changed = true;
-            }
-        } while ($changed);
-
-        return $symmetric;
-    }
-
-    /**
-     * @param array<class-string, bool> $symmetric
-     */
-    private static function dependsOnAsymmetric(DtoShape $shape, array $symmetric): bool
-    {
-        foreach ($shape->dependencies() as $dependency) {
-            if (!($symmetric[$dependency] ?? true)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Whether a DTO's own inputs and outputs describe one shape: the same
-     * names with the same types, every input required, no output computed.
-     */
-    private static function matchesItself(DtoShape $shape): bool
-    {
-        if (count($shape->inputs) !== count($shape->outputs)) {
-            return false;
-        }
-
-        foreach ($shape->inputs as $input) {
-            $output = $shape->output($input->name);
-            if (
-                $output === null
-                || $output->computed
-                || !$input->required
-                || $output->type->describe() !== $input->type->describe()
-            ) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * The schemas of the backed enums a side's DTOs refer to, directly or as
-     * list elements, keyed by enum class.
-     *
-     * @param array<class-string, DtoShape> $shapes
-     * @param array<class-string, true>     $classes The DTOs used on `$side`.
-     *
-     * @return array<class-string, array{type: string, enum: list<int|string>}>
-     *
-     * @throws ReflectionException
-     */
-    private static function enums(array $shapes, array $classes, Side $side): array
-    {
-        $enums = [];
-        foreach ($shapes as $class => $shape) {
-            if (!array_key_exists($class, $classes)) {
-                continue;
-            }
-
-            foreach ($side === Side::Input ? $shape->inputs : $shape->outputs as $field) {
-                $type = $field->type->item ?? $field->type;
-                $enum = $type->class;
-                if (
-                    $type->kind !== TypeKind::Enum
-                    || $enum === null
-                    || !enum_exists($enum)
-                    || !is_a($enum, BackedEnum::class, true)
-                ) {
-                    continue;
-                }
-
-                $enums[$enum] = [
-                    'type' => $type->backing === TypeKind::Int ? 'integer' : 'string',
-                    'enum' => self::backingValues($enum),
-                ];
-            }
-        }
-
-        return $enums;
-    }
-
-    /**
-     * The backing value of each case of a backed enum, in declaration order.
-     *
-     * @param class-string<BackedEnum> $enum
-     *
-     * @return list<int|string>
-     *
-     * @throws ReflectionException
-     */
-    private static function backingValues(string $enum): array
-    {
-        $values = [];
-        foreach (new ReflectionEnum($enum)->getCases() as $case) {
-            assert($case instanceof ReflectionEnumBackedCase, 'A backed enum has backed cases.');
-            $values[] = $case->getBackingValue();
-        }
-
-        return $values;
     }
 
     /**

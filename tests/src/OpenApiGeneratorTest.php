@@ -10,17 +10,28 @@ use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\ValidationResult;
 use PHPUnit\Framework\Attributes\CoversClass;
 use ReflectionException;
+use Waffle\Commons\Contracts\Exception\WaffleExceptionInterface;
 use Waffle\Commons\OpenApi\AttributeReader;
 use Waffle\Commons\OpenApi\Exception\InvalidAttributeException;
 use Waffle\Commons\OpenApi\OpenApiGenerator;
+use Waffle\Commons\OpenApi\Operation\PathItems;
+use Waffle\Commons\OpenApi\Operation\PathParameters;
+use Waffle\Commons\OpenApi\Operation\Responses;
+use Waffle\Commons\OpenApi\Operation\RouteSignature;
+use Waffle\Commons\OpenApi\PropertyAttributes;
 use Waffle\Commons\OpenApi\Schema\ComponentNames;
+use Waffle\Commons\OpenApi\Schema\EnumSchemas;
+use Waffle\Commons\OpenApi\Schema\Reachability;
 use Waffle\Commons\OpenApi\Schema\SchemaCatalog;
+use Waffle\Commons\OpenApi\Schema\SchemaFragment;
+use Waffle\Commons\OpenApi\Schema\Symmetry;
 use WaffleTests\Commons\OpenApi\AbstractTestCase as TestCase;
 use WaffleTests\Commons\OpenApi\Fixture\Controller\DocumentedController;
 use WaffleTests\Commons\OpenApi\Fixture\Controller\MisdocumentedController;
 use WaffleTests\Commons\OpenApi\Fixture\Controller\OrderController;
 use WaffleTests\Commons\OpenApi\Fixture\NotADto;
 use WaffleTests\Commons\OpenApi\Fixture\Routes;
+use WaffleTests\Commons\OpenApi\Fixture\Shade;
 
 use function array_keys;
 use function file_get_contents;
@@ -36,6 +47,15 @@ use function substr_count;
 #[CoversClass(AttributeReader::class)]
 #[CoversClass(SchemaCatalog::class)]
 #[CoversClass(ComponentNames::class)]
+#[CoversClass(RouteSignature::class)]
+#[CoversClass(PathParameters::class)]
+#[CoversClass(Responses::class)]
+#[CoversClass(PathItems::class)]
+#[CoversClass(Reachability::class)]
+#[CoversClass(Symmetry::class)]
+#[CoversClass(EnumSchemas::class)]
+#[CoversClass(SchemaFragment::class)]
+#[CoversClass(PropertyAttributes::class)]
 final class OpenApiGeneratorTest extends TestCase
 {
     private const string SCHEMA_FILE = __DIR__ . '/../fixtures/oas-3.1-schema-2026-08-03.json';
@@ -370,6 +390,12 @@ final class OpenApiGeneratorTest extends TestCase
         ]);
     }
 
+    public function testAnAttributeFailureCarriesTheFrameworkRootMarker(): void
+    {
+        // §10.5, B12: contracts has no OpenAPI marker, so the exception carries the root one.
+        static::assertInstanceOf(WaffleExceptionInterface::class, new InvalidAttributeException('m'));
+    }
+
     public function testAResponseBodyThatIsNotADtoFailsTheGeneration(): void
     {
         $this->expectException(InvalidAttributeException::class);
@@ -379,6 +405,21 @@ final class OpenApiGeneratorTest extends TestCase
 
         new OpenApiGenerator()->generate([
             Routes::route(MisdocumentedController::class, 'badType', '/bad', ['GET'], 'bad'),
+        ]);
+    }
+
+    /**
+     * M-api-async-09: one rule with the serializer: a #[Dto] enum is not a DTO, so it is not a response body.
+     */
+    public function testAnEnumMarkedDtoIsNotAResponseBody(): void
+    {
+        $this->expectException(InvalidAttributeException::class);
+        $this->expectExceptionMessage(
+            'MisdocumentedController::enumType(): ' . Shade::class . ' is not a #[Dto] class.',
+        );
+
+        new OpenApiGenerator()->generate([
+            Routes::route(MisdocumentedController::class, 'enumType', '/enum', ['GET'], 'enum'),
         ]);
     }
 

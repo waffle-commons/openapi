@@ -6,8 +6,13 @@ namespace WaffleTests\Commons\OpenApi\Schema;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use Waffle\Commons\OpenApi\Enum\Side;
+use Waffle\Commons\OpenApi\PropertyAttributes;
 use Waffle\Commons\OpenApi\Schema\ComponentNames;
+use Waffle\Commons\OpenApi\Schema\EnumSchemas;
+use Waffle\Commons\OpenApi\Schema\Reachability;
 use Waffle\Commons\OpenApi\Schema\SchemaCatalog;
+use Waffle\Commons\OpenApi\Schema\SchemaFragment;
+use Waffle\Commons\OpenApi\Schema\Symmetry;
 use Waffle\Commons\Utils\Dto\Shape\DtoShapeReader;
 use WaffleTests\Commons\OpenApi\AbstractTestCase as TestCase;
 use WaffleTests\Commons\OpenApi\Fixture\Address;
@@ -25,6 +30,11 @@ use function json_encode;
 
 #[CoversClass(SchemaCatalog::class)]
 #[CoversClass(ComponentNames::class)]
+#[CoversClass(Reachability::class)]
+#[CoversClass(Symmetry::class)]
+#[CoversClass(EnumSchemas::class)]
+#[CoversClass(SchemaFragment::class)]
+#[CoversClass(PropertyAttributes::class)]
 final class SchemaCatalogTest extends TestCase
 {
     public function testASymmetricDtoHasOneSchemaForBothSides(): void
@@ -205,6 +215,21 @@ final class SchemaCatalogTest extends TestCase
             new DtoShapeReader()->readGraph(...$requests, ...$responses),
             $requests,
             $responses,
+        );
+    }
+
+    /** M-api-async-03: the schema pieces have their own helper. */
+    public function testTheSchemaFragmentsAreTheJsonSchemaPieces(): void
+    {
+        static::assertSame(['$ref' => '#/components/schemas/Address'], SchemaFragment::reference('Address'));
+        static::assertSame(['type' => ['string', 'null']], SchemaFragment::scalar('string', true));
+        static::assertSame(
+            ['oneOf' => [['$ref' => '#/components/schemas/A'], ['type' => 'null']]],
+            SchemaFragment::nullable(SchemaFragment::reference('A'), true),
+        );
+        static::assertSame(
+            ['type' => 'object', 'properties' => ['a' => ['type' => 'string']], 'required' => ['a']],
+            SchemaFragment::object(['a' => ['type' => 'string']], ['a']),
         );
     }
 

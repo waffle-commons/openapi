@@ -14,27 +14,22 @@ use Waffle\Commons\Contracts\Routing\RouterInterface;
 use Waffle\Commons\OpenApi\Exception\InvalidAttributeException;
 use Waffle\Commons\OpenApi\OpenApiGenerator;
 use Waffle\Commons\Utils\Exception\UnsupportedDtoShapeException;
+use Waffle\Commons\Utils\File\AtomicFile;
 
 use function dirname;
 use function file_exists;
-use function file_put_contents;
-use function getmypid;
-use function hrtime;
 use function is_dir;
 use function mkdir;
-use function rename;
 use function sprintf;
-use function unlink;
 
 /**
  * `waffle openapi:generate` — writes the application's OpenAPI 3.1 document at
  * build time ([API-01]).
  *
- * The command reads the routes from the booted router (the same metadata
- * `route:list` and `route:compile` read) and hands them to the
- * {@see OpenApiGenerator}. It lives in this component and is registered in
- * `bin/waffle` next to the console commands ([CARRY-04]); it never runs on a
- * request.
+ * The command reads the routes from the booted router (the metadata
+ * `route:list` prints) and hands them to the {@see OpenApiGenerator}. It lives
+ * in this component and is registered in `bin/waffle` next to the console
+ * commands ([CARRY-04]); it never runs on a request.
  *
  * The document is written atomically: to a temporary file beside the target,
  * then renamed over it, so a reader never sees half a document. `--output=-`
@@ -120,8 +115,8 @@ final readonly class GenerateCommand implements CommandInterface
     }
 
     /**
-     * Writes `$contents` to a temporary file beside `$path`, then renames it over
-     * `$path`.
+     * Writes `$contents` whole or not at all (utils' AtomicFile: an unpredictable
+     * temporary name beside `$path`, removed on failure).
      */
     private static function write(string $path, string $contents): bool
     {
@@ -134,17 +129,10 @@ final readonly class GenerateCommand implements CommandInterface
             return false;
         }
 
-        $temporary = sprintf('%s.%d.%d.tmp', $path, (int) getmypid(), hrtime(true));
-        if (file_put_contents($temporary, $contents) === false) {
+        try {
+            return AtomicFile::write($path, $contents);
+        } catch (\Random\RandomException) {
             return false;
         }
-
-        if (rename($temporary, $path)) {
-            return true;
-        }
-
-        unlink($temporary);
-
-        return false;
     }
 }

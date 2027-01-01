@@ -8,8 +8,8 @@ use BackedEnum;
 use ReflectionException;
 use stdClass;
 use Waffle\Commons\Contracts\OpenApi\Attribute\Property;
-use Waffle\Commons\OpenApi\AttributeReader;
 use Waffle\Commons\OpenApi\Enum\Side;
+use Waffle\Commons\OpenApi\PropertyAttributes;
 use Waffle\Commons\Utils\Dto\Shape\DtoShape;
 use Waffle\Commons\Utils\Dto\Shape\Enum\TypeKind;
 use Waffle\Commons\Utils\Dto\Shape\FieldType;
@@ -32,8 +32,6 @@ use function ksort;
  */
 final readonly class SchemaCatalog
 {
-    private const string REF_PREFIX = '#/components/schemas/';
-
     /**
      * @param array<class-string, DtoShape> $shapes
      */
@@ -63,7 +61,7 @@ final readonly class SchemaCatalog
     {
         $names = $side === Side::Input ? $this->names->inputs : $this->names->outputs;
 
-        return self::reference($names[$class] ?? $class);
+        return SchemaFragment::reference($names[$class] ?? $class);
     }
 
     /**
@@ -75,12 +73,15 @@ final readonly class SchemaCatalog
         $class = $type->class ?? '';
 
         return match ($type->kind) {
-            TypeKind::Int => self::scalar('integer', $type->nullable),
-            TypeKind::Float => self::scalar('number', $type->nullable),
-            TypeKind::String => self::scalar('string', $type->nullable),
-            TypeKind::Bool => self::scalar('boolean', $type->nullable),
-            TypeKind::Enum => self::nullable(self::reference($this->names->enums[$class] ?? $class), $type->nullable),
-            TypeKind::Dto => self::nullable($this->dto($class, $side), $type->nullable),
+            TypeKind::Int => SchemaFragment::scalar('integer', $type->nullable),
+            TypeKind::Float => SchemaFragment::scalar('number', $type->nullable),
+            TypeKind::String => SchemaFragment::scalar('string', $type->nullable),
+            TypeKind::Bool => SchemaFragment::scalar('boolean', $type->nullable),
+            TypeKind::Enum => SchemaFragment::nullable(
+                SchemaFragment::reference($this->names->enums[$class] ?? $class),
+                $type->nullable,
+            ),
+            TypeKind::Dto => SchemaFragment::nullable($this->dto($class, $side), $type->nullable),
             TypeKind::List => [
                 'type' => $type->nullable ? ['array', 'null'] : 'array',
                 'items' => $type->item === null ? new stdClass() : $this->type($type->item, $side),
@@ -132,7 +133,7 @@ final readonly class SchemaCatalog
                 $property['default'] = $field->default instanceof BackedEnum ? $field->default->value : $field->default;
             }
 
-            $properties[$field->name] = self::documented($property, AttributeReader::inputProperty(
+            $properties[$field->name] = self::documented($property, PropertyAttributes::input(
                 $shape->class,
                 $field->name,
             ));
@@ -141,7 +142,7 @@ final readonly class SchemaCatalog
             }
         }
 
-        return self::object($properties, $required);
+        return SchemaFragment::object($properties, $required);
     }
 
     /**
@@ -160,14 +161,14 @@ final readonly class SchemaCatalog
                 $property['readOnly'] = true;
             }
 
-            $properties[$field->name] = self::documented($property, AttributeReader::outputProperty(
+            $properties[$field->name] = self::documented($property, PropertyAttributes::output(
                 $shape->class,
                 $field->name,
             ));
             $required[] = $field->name;
         }
 
-        return self::object($properties, $required);
+        return SchemaFragment::object($properties, $required);
     }
 
     /**
@@ -185,43 +186,5 @@ final readonly class SchemaCatalog
         }
 
         return $schema;
-    }
-
-    /**
-     * @return array{'$ref': string}
-     */
-    private static function reference(string $name): array
-    {
-        return ['$ref' => self::REF_PREFIX . $name];
-    }
-
-    /**
-     * @param array<string, array> $properties
-     * @param list<string>         $required
-     */
-    private static function object(array $properties, array $required): array
-    {
-        $schema = ['type' => 'object', 'properties' => $properties === [] ? new stdClass() : $properties];
-        if ($required !== []) {
-            $schema['required'] = $required;
-        }
-
-        return $schema;
-    }
-
-    /**
-     * @return array{type: string|list<string>}
-     */
-    private static function scalar(string $type, bool $nullable): array
-    {
-        return ['type' => $nullable ? [$type, 'null'] : $type];
-    }
-
-    /**
-     * @param array{'$ref': string} $reference
-     */
-    private static function nullable(array $reference, bool $nullable): array
-    {
-        return $nullable ? ['oneOf' => [$reference, ['type' => 'null']]] : $reference;
     }
 }

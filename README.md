@@ -42,7 +42,7 @@ request: the generator reflects on the controllers at build time only.
 
 ## 🧩 What the document describes
 
-The routes come from `RouterInterface::getRoutes()`, the metadata `route:list` and `route:compile` read.
+The routes come from `RouterInterface::getRoutes()`, the metadata `route:list` reads.
 For each route, the generator reflects on its controller method:
 
 | Source | Becomes |
@@ -82,6 +82,7 @@ responses. Without any of them the document is still valid, only terse.
 ```php
 use Waffle\Commons\Contracts\OpenApi\Attribute as OA;
 
+#[Route('/', name: 'app')]
 #[OA\Operation(tags: ['users'])]               // on the class: defaults for every route
 final class UserController
 {
@@ -115,15 +116,22 @@ generation with an `Exception\InvalidAttributeException` that names the method.
 
 `Middleware\ApiDocsMiddleware` serves, during development, `GET /_docs` (a Swagger UI page) and
 `GET /_docs/openapi.json` (the document generated from the routes at that moment). Mount it **in debug
-mode only**, before the routing middleware: production refuses debug mode, so there both paths fall
-through to the router, a 404 unless one of the application's routes matches them. The skeleton does
-exactly that.
+mode only**, before the routing middleware, with `enabled: $debug`: production refuses debug mode, so
+there both paths fall through to the router, a 404 unless one of the application's routes matches them.
+The skeleton does exactly that. Without `enabled: true`, the middleware answers nothing.
 
 ```php
 use Waffle\Commons\OpenApi\Middleware\ApiDocsMiddleware;
 
 if ($debug) {
-    $stack->add(new ApiDocsMiddleware($router, $responseFactory, $streamFactory, 'Orders API', '1.4.0'));
+    $stack->add(new ApiDocsMiddleware(
+        $router,
+        $responseFactory,
+        $streamFactory,
+        'Orders API',
+        '1.4.0',
+        enabled: $debug,
+    ));
 }
 ```
 
